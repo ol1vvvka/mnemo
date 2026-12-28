@@ -56,3 +56,23 @@ dotnet run --project Mnemo.Web/Mnemo.Web.csproj --launch-profile https
 ## Документация
 
 [Исходный бриф](docs/case-brief.md) · [Матрица требований](docs/requirements.md) · [System Design](docs/system-design.md) · [Правила Git](docs/git-workflow.md)
+## Локальный Docker Compose
+
+Скопируйте `.env.example` в `.env` и заполните два случайных пароля (для тестового окружения). Не коммитьте `.env`.
+
+~~~powershell
+Copy-Item .env.example .env
+# заполните MNEMO_POSTGRES_PASSWORD и MNEMO_REDIS_PASSWORD
+docker compose up -d --build --wait
+docker compose ps
+Invoke-RestMethod http://127.0.0.1:5080/health
+docker compose stop
+~~~
+
+По умолчанию API доступен только на `127.0.0.1:5080`, PostgreSQL на `127.0.0.1:55432`, Redis на `127.0.0.1:56379`. Compose использует отдельный проект `mnemo-dev`, отдельную сеть и том PostgreSQL. Порты можно изменить в .env. Это локальный Development-стенд: HTTP без HTTPS только для локального контейнера; не предназначен для публичного доступа. При работе через IDE запустите только инфраструктуру командой `docker compose up -d postgres redis` и настройте строки подключения локально.
+
+Миграции будут добавлены в Sprint 1; Redis пока проверяется как инфраструктура. Health endpoint не проверяет готовность БД и Redis до реализации слоя хранения.
+
+## CI
+
+GitHub Actions настроен для восстановления NuGet, сборки Release, unit/integration тестов и проверки известных уязвимостей зависимостей. TestResults сохраняются как артефакты. CI проверяется после отправки ветки в GitHub; результат локальной проверки не подменяет его.

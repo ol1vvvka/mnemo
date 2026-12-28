@@ -1,0 +1,50 @@
+name: Mnemo CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore Mnemo.slnx
+      - name: Build
+        run: dotnet build Mnemo.slnx -c Release --no-restore
+      - name: Unit tests
+        run: dotnet test Mnemo.UnitTests/Mnemo.UnitTests.csproj -c Release --no-build --no-restore --logger "trx;LogFileName=unit.trx" --results-directory TestResults/Unit
+      - name: Integration tests
+        run: dotnet test Mnemo.IntegrationTests/Mnemo.IntegrationTests.csproj -c Release --no-build --no-restore --logger "trx;LogFileName=integration.trx" --results-directory TestResults/Integration
+      - name: Audit dependencies
+        shell: bash
+        run: |
+          set -o pipefail
+          dotnet list Mnemo.slnx package --vulnerable --include-transitive 2>&1 | tee vulnerability-report.txt
+          if grep -Eq '^[[:space:]]*>.*[[:space:]](Low|Moderate|High|Critical)[[:space:]]' vulnerability-report.txt; then
+            exit 1
+          fi
+      - name: Upload verification
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: verification
+          path: |
+            TestResults/
+            vulnerability-report.txt
+          if-no-files-found: warn

@@ -52,8 +52,8 @@ erDiagram
   DOCUMENT_VERSION ||--o{ VERSION_TAG : has
   TAG ||--o{ VERSION_TAG : labels
   DOCUMENT_VERSION ||--o{ VERSION_TERM : counts
-  TERM_STAT ||--o{ VERSION_TERM : aggregates
-  CORPUS_STATE ||--|| TERM_STAT : scopes
+  %% term frequencies of current versions are aggregated into TERM_STAT
+  CORPUS_STATE ||--o{ TERM_STAT : scopes
   DOCUMENT {
     uuid id PK
     uuid current_version_id FK

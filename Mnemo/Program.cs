@@ -11,7 +11,10 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment() || app.Configuration.GetValue("Mnemo:HttpsRedirection", true))
+{
+    app.UseHttpsRedirection();
+}
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");
