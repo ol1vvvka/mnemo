@@ -79,6 +79,45 @@ public sealed class SearchApiTests(PostgreSqlFixture fixture) : IClassFixture<Po
         Assert.Equal(HttpStatusCode.BadRequest, invalidSort.StatusCode);
     }
 
+    [Fact]
+    public async Task Cache_RepeatedQueryHitsRedis_AndUpdateInvalidates()
+    {
+        using var client = fixture.CreateClient();
+
+        var document = await ImportAsync(client, "# Кэширование\ncacheproof cacheproof");
+        const string url = "/api/search?q=cacheproof";
+
+        var first = await client.GetFromJsonAsync<SearchPage>(url);
+        Assert.NotNull(first);
+        Assert.False(first.CacheHit);
+        Assert.Equal(document.Id, Assert.Single(first.Items).DocumentId);
+
+        var second = await client.GetFromJsonAsync<SearchPage>(url);
+        Assert.NotNull(second);
+        Assert.True(second.CacheHit);
+        Assert.Equal(first.Revision, second.Revision);
+        Assert.Equal(first.Items[0].Score, second.Items[0].Score);
+
+        var filtered = await client.GetFromJsonAsync<SearchPage>(url + "&category=absent");
+        Assert.NotNull(filtered);
+        Assert.False(filtered.CacheHit);
+        Assert.Empty(filtered.Items);
+
+        using var updated = await client.PutAsJsonAsync($"/api/documents/{document.Id}",
+            new { markdown = "# New cacheproof\nНовое содержимое.", expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        var third = await client.GetFromJsonAsync<SearchPage>(url);
+        Assert.NotNull(third);
+        Assert.False(third.CacheHit);
+        Assert.True(third.Revision > second.Revision);
+        Assert.Equal(2, Assert.Single(third.Items).Version);
+
+        var fourth = await client.GetFromJsonAsync<SearchPage>(url);
+        Assert.True(fourth!.CacheHit);
+        using var deleted = await client.DeleteAsync($"/api/documents/{document.Id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+    }
     private static async Task<DocumentDetails> ImportAsync(HttpClient client, string markdown)
     {
         using var form = new MultipartFormDataContent();

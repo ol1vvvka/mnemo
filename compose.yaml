@@ -41,6 +41,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Mnemo__HttpsRedirection: "false"
+      Mnemo__ApplyMigrations: "true"
       ConnectionStrings__MnemoDb: "Host=postgres;Port=5432;Database=mnemo;Username=mnemo;Password=${MNEMO_POSTGRES_PASSWORD:?set MNEMO_POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379,password=${MNEMO_REDIS_PASSWORD:?set MNEMO_REDIS_PASSWORD}"
     ports:

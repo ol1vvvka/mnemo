@@ -117,6 +117,7 @@ public sealed class SearchStore(MnemoDbContext db, SearchIndexer indexer, IRelev
 
         var ids = page.Select(row => row.Candidate.VersionId).ToArray();
         var text = await db.Versions.AsNoTracking().Where(v => ids.Contains(v.Id))
+            .Select(v => new { v.Id, v.PlainText })
             .ToDictionaryAsync(v => v.Id, v => v.PlainText, cancellationToken);
         var categoryIds = page.Select(row => row.Candidate.CategoryId).OfType<Guid>().Distinct().ToArray();
         var categories = await db.Categories.AsNoTracking().Where(c => categoryIds.Contains(c.Id))

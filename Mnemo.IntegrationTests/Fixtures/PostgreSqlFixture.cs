@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Mnemo.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
 
 namespace Mnemo.IntegrationTests.Fixtures;
 
@@ -15,6 +16,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         .WithPassword(Guid.NewGuid().ToString("N"))
         .Build();
 
+    private readonly RedisContainer _redis = new RedisBuilder("redis:8.4.10-alpine").Build();
     private WebApplicationFactory<Program>? _factory;
 
     public HttpClient CreateClient() => (_factory ?? throw new InvalidOperationException("Стенд не запущен."))
@@ -23,6 +25,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
+        await _redis.StartAsync();
 
         var connectionString = _container.GetConnectionString();
         var options = new DbContextOptionsBuilder<MnemoDbContext>().UseNpgsql(connectionString).Options;
@@ -31,7 +34,11 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["ConnectionStrings:MnemoDb"] = connectionString })));
+                new Dictionary<string, string?>
+                {
+                    ["ConnectionStrings:MnemoDb"] = connectionString,
+                    ["ConnectionStrings:Redis"] = _redis.GetConnectionString()
+                })));
     }
 
     public async Task DisposeAsync()
@@ -39,6 +46,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         if (_factory is not null)
             await _factory.DisposeAsync();
 
+        await _redis.DisposeAsync();
         await _container.DisposeAsync();
     }
 }
