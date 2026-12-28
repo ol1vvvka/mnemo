@@ -1,11 +1,28 @@
+using Microsoft.EntityFrameworkCore;
+using Mnemo.Api.Errors;
+using Mnemo.Application.Documents;
+using Mnemo.Infrastructure.Documents;
+using Mnemo.Infrastructure.Persistence;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DocumentExceptionHandler>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IDocumentParser, MarkdownParser>();
+builder.Services.AddScoped<DocumentNormalizer>();
+builder.Services.AddScoped<IDocumentStore, DocumentStore>();
+builder.Services.AddScoped<DocumentService>();
+builder.Services.AddDbContext<MnemoDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("MnemoDb")
+        ?? throw new InvalidOperationException("Строка подключения MnemoDb не задана.")));
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -15,6 +32,7 @@ if (!app.Environment.IsDevelopment() || app.Configuration.GetValue("Mnemo:HttpsR
 {
     app.UseHttpsRedirection();
 }
+
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");
