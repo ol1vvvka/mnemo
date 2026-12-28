@@ -1,0 +1,63 @@
+{
+  "measuredAtUtc": "2026-12-28T07:58:18.5522607+00:00",
+  "environment": {
+    "os": "Microsoft Windows NT 10.0.19045.0",
+    "processors": 4,
+    "framework": ".NET 10.0.14"
+  },
+  "notes": "HTTP elapsed time, sequential operations, synthetic documents; 10 distinct cold queries and matching repeat queries at each size.",
+  "measurements": [
+    {
+      "corpus": 100,
+      "importedThisStage": 100,
+      "import": {
+        "count": 100,
+        "p50Ms": 19.94,
+        "p95Ms": 35.27,
+        "maxMs": 53.67,
+        "sumMs": 2179.76
+      },
+      "reindexMs": 243.97,
+      "coldSearch": {
+        "count": 10,
+        "p50Ms": 21.95,
+        "p95Ms": 30.29,
+        "maxMs": 30.29,
+        "sumMs": 234.16
+      },
+      "warmSearch": {
+        "count": 10,
+        "p50Ms": 5.81,
+        "p95Ms": 7.16,
+        "maxMs": 7.16,
+        "sumMs": 60.6
+      }
+    },
+    {
+      "corpus": 1000,
+      "importedThisStage": 900,
+      "import": {
+        "count": 900,
+        "p50Ms": 15.57,
+        "p95Ms": 31.01,
+        "maxMs": 154.35,
+        "sumMs": 16127.0
+      },
+      "reindexMs": 1028.87,
+      "coldSearch": {
+        "count": 10,
+        "p50Ms": 25.2,
+        "p95Ms": 33.29,
+        "maxMs": 33.29,
+        "sumMs": 263.59
+      },
+      "warmSearch": {
+        "count": 10,
+        "p50Ms": 4.34,
+        "p95Ms": 5.01,
+        "maxMs": 5.01,
+        "sumMs": 44.34
+      }
+    }
+  ]
+}
