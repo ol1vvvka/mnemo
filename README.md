@@ -52,3 +52,7 @@ dotnet run --project Mnemo.Web/Mnemo.Web.csproj --launch-profile https
 [Спринты GitHub](https://github.com/ol1vvvka/mnemo/milestones) · [Задачи](https://github.com/ol1vvvka/mnemo/issues). Спринты 0–4 ведут к выпуску обязательного MVP 1.0; спринты 5–6 посвящены дополнительным алгоритмам, авторизации и интерфейсу.
 
 Реальные личные или корпоративные документы, токены и пароли не должны попадать в публичный репозиторий. Для демонстрации и тестирования используйте синтетические данные.
+
+## Документация
+
+[Исходный бриф](docs/case-brief.md) · [Матрица требований](docs/requirements.md) · [System Design](docs/system-design.md) · [Правила Git](docs/git-workflow.md)
