@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Mnemo.Infrastructure.Persistence;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -159,6 +160,9 @@ namespace Mnemo.Infrastructure.Persistence.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("integer");
 
+                    b.Property<int>("IndexVersion")
+                        .HasColumnType("integer");
+
                     b.Property<long>("Revision")
                         .HasColumnType("bigint");
 
@@ -170,8 +174,54 @@ namespace Mnemo.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
+                            IndexVersion = 0,
                             Revision = 0L
                         });
+                });
+
+            modelBuilder.Entity("Mnemo.Infrastructure.Persistence.SearchDocumentIndex", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("Lexemes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<NpgsqlTsVector>("SearchVector")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsvector")
+                        .HasComputedColumnSql("array_to_tsvector(\"Lexemes\")", true);
+
+                    b.Property<int>("TokenCount")
+                        .HasColumnType("integer");
+
+                    b.HasKey("VersionId");
+
+                    b.HasIndex("SearchVector");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchVector"), "GIN");
+
+                    b.ToTable("search_indexes", (string)null);
+                });
+
+            modelBuilder.Entity("Mnemo.Infrastructure.Persistence.SearchTerm", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Term")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Frequency")
+                        .HasColumnType("integer");
+
+                    b.HasKey("VersionId", "Term");
+
+                    b.HasIndex("Term");
+
+                    b.ToTable("search_terms", (string)null);
                 });
 
             modelBuilder.Entity("Mnemo.Domain.Documents.Document", b =>
@@ -207,6 +257,24 @@ namespace Mnemo.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Mnemo.Domain.Documents.DocumentVersion", null)
                         .WithMany("Tags")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Mnemo.Infrastructure.Persistence.SearchDocumentIndex", b =>
+                {
+                    b.HasOne("Mnemo.Domain.Documents.DocumentVersion", null)
+                        .WithOne()
+                        .HasForeignKey("Mnemo.Infrastructure.Persistence.SearchDocumentIndex", "VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Mnemo.Infrastructure.Persistence.SearchTerm", b =>
+                {
+                    b.HasOne("Mnemo.Infrastructure.Persistence.SearchDocumentIndex", null)
+                        .WithMany()
                         .HasForeignKey("VersionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

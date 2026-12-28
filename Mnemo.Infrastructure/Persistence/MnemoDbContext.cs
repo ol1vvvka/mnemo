@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Mnemo.Domain.Documents;
+using NpgsqlTypes;
 
 namespace Mnemo.Infrastructure.Persistence;
 
@@ -11,6 +12,8 @@ public sealed class MnemoDbContext(DbContextOptions<MnemoDbContext> options) : D
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<VersionTag> VersionTags => Set<VersionTag>();
     public DbSet<CorpusState> CorpusStates => Set<CorpusState>();
+    public DbSet<SearchDocumentIndex> SearchIndexes => Set<SearchDocumentIndex>();
+    public DbSet<SearchTerm> SearchTerms => Set<SearchTerm>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -66,6 +69,23 @@ public sealed class MnemoDbContext(DbContextOptions<MnemoDbContext> options) : D
         corpus.ToTable("corpus_state");
         corpus.HasKey(s => s.Id);
         corpus.Property(s => s.Id).ValueGeneratedNever();
-        corpus.HasData(new { Id = CorpusState.SingletonId, Revision = 0L });
+        corpus.HasData(new { Id = CorpusState.SingletonId, Revision = 0L, IndexVersion = 0 });
+
+        var search = model.Entity<SearchDocumentIndex>();
+        search.ToTable("search_indexes");
+        search.HasKey(i => i.VersionId);
+        search.Property(i => i.VersionId).ValueGeneratedNever();
+        search.HasOne<DocumentVersion>().WithOne()
+            .HasForeignKey<SearchDocumentIndex>(i => i.VersionId).OnDelete(DeleteBehavior.Cascade);
+        search.Property<NpgsqlTsVector>("SearchVector").HasComputedColumnSql("array_to_tsvector(\"Lexemes\")", stored: true);
+        search.HasIndex("SearchVector").HasMethod("GIN");
+
+        var terms = model.Entity<SearchTerm>();
+        terms.ToTable("search_terms");
+        terms.HasKey(t => new { t.VersionId, t.Term });
+        terms.Property(t => t.Term).HasMaxLength(64);
+        terms.HasIndex(t => t.Term);
+        terms.HasOne<SearchDocumentIndex>().WithMany()
+            .HasForeignKey(t => t.VersionId).OnDelete(DeleteBehavior.Cascade);
     }
 }
