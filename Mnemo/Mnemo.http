@@ -1,0 +1,8 @@
+@Mnemo_HostAddress = https://localhost:7236
+
+GET {{Mnemo_HostAddress}}/health
+
+###
+
+GET {{Mnemo_HostAddress}}/openapi/v1.json
+Accept: application/json

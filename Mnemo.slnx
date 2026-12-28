@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Mnemo.Application/Mnemo.Application.csproj" />
+  <Project Path="Mnemo.Domain/Mnemo.Domain.csproj" />
+  <Project Path="Mnemo.Infrastructure/Mnemo.Infrastructure.csproj" />
+  <Project Path="Mnemo.IntegrationTests/Mnemo.IntegrationTests.csproj" />
+  <Project Path="Mnemo.UnitTests/Mnemo.UnitTests.csproj" />
+  <Project Path="Mnemo.Web/Mnemo.Web.csproj" />
+  <Project Path="Mnemo/Mnemo.Api.csproj" />
+</Solution>
