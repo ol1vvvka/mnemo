@@ -4,7 +4,7 @@ using Mnemo.Domain.Documents;
 
 namespace Mnemo.Infrastructure.Persistence;
 
-public sealed class DocumentStore(MnemoDbContext db, TimeProvider clock) : IDocumentStore
+public sealed class DocumentStore(MnemoDbContext db, TimeProvider clock, SearchIndexer indexer) : IDocumentStore
 {
     public async Task<DocumentDetails> CreateAsync(NormalizedDocument input, CancellationToken cancellationToken)
     {
@@ -34,6 +34,8 @@ public sealed class DocumentStore(MnemoDbContext db, TimeProvider clock) : IDocu
 
         if (document.CurrentVersionNumber != expectedVersion)
             throw new DocumentConflictException("Текущая версия документа изменилась.");
+        if (document.CurrentVersionId is { } oldVersion)
+            await db.SearchIndexes.Where(i => i.VersionId == oldVersion).ExecuteDeleteAsync(cancellationToken);
 
         var version = await AddVersionAsync(document, input, cancellationToken);
         document.Advance(version);
@@ -180,6 +182,7 @@ public sealed class DocumentStore(MnemoDbContext db, TimeProvider clock) : IDocu
             input.Title, input.Author, categoryId, input.Markdown, input.PlainText,
             now < document.UpdatedAt ? document.UpdatedAt : now, tagIds);
         db.Versions.Add(version);
+        indexer.Add(version);
         await db.SaveChangesAsync(cancellationToken);
         return version;
     }
