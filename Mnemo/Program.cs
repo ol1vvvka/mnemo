@@ -52,6 +52,9 @@ builder.Services.AddDbContext<MnemoDbContext>(options =>
 
 var app = builder.Build();
 
+if (!app.Environment.IsDevelopment())
+    throw new InvalidOperationException("MVP без аутентификации предназначен только для локального Development-стенда.");
+
 if (app.Configuration.GetValue<bool>("Mnemo:ApplyMigrations"))
 {
     if (!app.Environment.IsDevelopment())
